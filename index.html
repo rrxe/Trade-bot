@@ -77,6 +77,10 @@ main{max-width:1100px;margin:auto;padding:16px 16px 8px;display:grid;gap:14px}
 .cdbar{height:4px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden;direction:ltr}
 .cdbar i{display:block;height:100%;background:var(--acc);transition:width .5s linear}
 .live-line{display:grid;gap:8px;margin-top:12px}
+.verdict.early{opacity:.82}
+.stg{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.stg.ready{border-color:#2a7a60}
+.curbox{margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--line2)}
 .lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:13.5px}
 .lrow span.k{color:var(--mut)}
 .split{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--line);direction:ltr;flex:1;min-width:120px;max-width:260px}
@@ -372,7 +376,7 @@ th{color:var(--mut);font-weight:600;font-size:12px}
   <div class="page" data-page="more">
     <section class="box masterbox" id="masterbox"><div class="section-top"><div><h2>🎖️ الماستر</h2><p>نموذج يتعلّم من كل شمعة مغلقة، ويصوّت فقط عند القمم والقيعان</p></div></div><div id="masterbody">يتعلّم…</div></section>
 
-    <section class="box analysis-box"><div class="section-top"><div><h2>حالة المحرك الآن</h2><p>قراءة حيّة متغيّرة، وليست التوقع المقفل</p></div></div>
+    <section class="box analysis-box"><div class="section-top"><div><h2>حالة المحرك الآن</h2><p>قراءة حيّة للشمعة الجاية، مبدئية حتى الإغلاق وليست التوقع المقفل</p></div></div>
       <div class="analysis-metrics">
         <div><span>اتفاق المدارس</span><b id="agree">—</b></div>
         <div><span>درجة الجودة (ليست احتمال نجاح)</span><b id="conf">—</b></div>
@@ -398,7 +402,7 @@ th{color:var(--mut);font-weight:600;font-size:12px}
     <section class="two">
       <div class="box"><h3>أوزان المحللين وتعلّم الأداء</h3><div class="table-wrap"><table><thead><tr><th>المحلل</th><th>المدرسة</th><th>الدقة</th><th>الوزن</th></tr></thead><tbody id="wtab"></tbody></table></div><div class="actions" style="margin-top:10px"><button class="btn" id="reset">تصفير سجل التعلّم</button></div></div>
       <div class="box"><h3>كيف تقرأ الأرقام</h3><div class="how">
-        <div><b>التوقع المقفل</b>يُسجَّل عند افتتاح الشمعة ويُقيَّم عند إغلاقها، ولا يتغيّر بعد تسجيله.</div>
+        <div><b>الشمعة الجاية والتوقع المقفل</b>قبل الإغلاق تكون القراءة مبدئية وتتحرك. لحظة إغلاق الشمعة تُقفل ويصبح توقعاً للشمعة التي بدأت، ويُقيَّم عند إغلاقها ولا يتغيّر.</div>
         <div><b>الإشارة الموثّقة</b>لا تُعرض نسبة نجاح قبل توفر 100 نتيجة مماثلة على الأقل. الرقم حدّ إحصائي محافظ وليس ضماناً.</div>
         <div><b>دفتر الأوامر</b>لقطة للطلبات المعروضة الآن؛ يمكن إلغاؤها أو تغييرها ولا تعني صفقات منفّذة.</div>
         <div><b>الاختبار الرجعي</b>يقيس أداء النموذج على بيانات سابقة. نتيجته لا تضمن المستقبل ولا تشمل الرسوم والانزلاق.</div>
@@ -493,7 +497,8 @@ const FAM={
   pat:{name:"الأنماط",base:.4},
   fut:{name:"العقود الآجلة",base:.7},
   lt:{name:"الأطر الأصغر",base:.7},
-  master:{name:"الماستر",base:1.2}
+  master:{name:"الماستر",base:1.2},
+  adp:{name:"النظام المتكيّف",base:.6}
 };
 const GROUPS=[
   {id:"trend",title:"الاتجاه والزخم",sub:"ماذا يقول السعر نفسه؟"},
@@ -761,6 +766,21 @@ A.push({id:"absorb",g:"flow",fam:"flow",prior:1,pro:1,icon:"🧲",name:"قنّا
   else t="لا امتصاص واضح";
   if(x.book&&x.book.ok&&sc){const sup=x.book.imbEma*dl<0;sc*=Math.abs(dl)>.25&&Math.abs(mv)<.25?(sup?1.25:.8):(sup?.85:1.2);t+=sup?" · الدفتر يخالف اتجاه الدلتا":" · الدفتر يوافق اتجاه الدلتا";}
   return {s:clamp(sc),t:t+`. حركة السعر ${sgn(mv)} ATR.`};
+}});
+
+/* جديد: وكيل النظام المتكيّف. يقيس على آخر ~150 شمعة مغلقة هل الشمعة "تكمل" اتجاه التي قبلها أم "تعكسه"،
+   ويتكلم فقط إذا كان الفرق عن العشوائية ذا دلالة إحصائية (z ≥ 1.8)، وإلا يبقى صامتاً فلا يلوّث المجلس.
+   شموع مغلقة فقط، فلا يرى المستقبل، ويتعلّم وزنه من نتائجه مثل غيره. */
+A.push({id:"adapt",g:"trend",fam:"adp",prior:.8,icon:"🧬",name:"وكيل النظام المتكيّف",school:"هل السوق يكمل الشمعة السابقة أم يعكسها؟ (آخر 150 شمعة)",fn:x=>{
+  const c=x.closed.slice(-151);if(c.length<100)return {s:0,na:1,t:"بيانات غير كافية لقياس النظام."};
+  const dr=k=>k.c>k.o?1:k.c<k.o?-1:0;
+  let n=0,h=0;
+  for(let i=1;i<c.length;i++){const a=dr(c[i-1]),b=dr(c[i]);if(a&&b){n++;if(a===b)h++;}}
+  if(n<80)return {s:0,na:1,t:"بيانات غير كافية لقياس النظام."};
+  const rate=h/n,z=(rate-.5)/Math.sqrt(.25/n),Ld=dr(last(c)),pc=(rate*100).toFixed(0);
+  if(!Ld||Math.abs(z)<1.8)return {s:0,na:1,t:`الاستمرارية ${pc}% من ${n} شمعة: لا فرق عن العشوائية (صامت).`};
+  const cont=z>0,s=clamp(Math.sign(z)*Ld*Math.min(Math.abs(z)-1.2,2)*.22,-.5,.5);
+  return {s,t:`السوق حالياً ${cont?"يكمل":"يعكس"} الشمعة السابقة (${pc}% من ${n} شمعة، z=${z.toFixed(1)})، والشمعة الأخيرة ${Ld>0?"صاعدة":"هابطة"}، فالميل ${s>0?"صعود":"نزول"}.`};
 }});
 
 /* ---------- التعلم: أوزان مُنكمشة إحصائياً ----------
@@ -1155,8 +1175,12 @@ function gateNow(){
 function buildCtx(){
   const lk=S.lk,c=lk?S.candles.filter(k=>k.t<=lk.t):S.candles,P=lk?lk.c:S.price;if(c.length<60||P==null)return null;
   const htf={};for(const k in S.htf)htf[k]=S.htf[k].filter(q=>q.x);
-  const CL=c.filter(k=>k.x),MM=masterModel();if(mTrain(MM,CL,S.tf))save();
-  return {tf:S.tf,c,cl:c.map(k=>k.c),p:P,atr:atr(c,14),closed:CL,master:MM,book:S.book,tape:S.tape,deep:S.deep,fut:S.fut,htf,vwap:S.vwap,fb:S.fb};
+  const CL=c.filter(k=>k.x),MM=masterModel();if(mTrain(MM,CL,S.tf))save();   /* التدريب على الشموع المغلقة فقط */
+  /* المعاينة الحية: الشمعة الجارية تُعامل كأنها أُغلقت الآن (حجمها يُقدَّر لنهاية الشمعة)، فتصير القراءة فعلاً
+     توقعاً للشمعة التي بعدها، وتتطابق مع لحظة القفل كلما اقترب الإغلاق. لا تُستخدم للتدريب أبداً. */
+  let CLX=CL;
+  if(!lk){const F=last(c);if(F&&!F.x){const fr=clamp((NOW()-F.t)/Math.max(F.ct-F.t+1,1),.12,1);CLX=[...CL,{...F,v:F.v/fr,tb:F.tb/fr,x:true}];}}
+  return {tf:S.tf,c,cl:c.map(k=>k.c),p:P,atr:atr(c,14),closed:CLX,master:MM,book:S.book,tape:S.tape,deep:S.deep,fut:S.fut,htf,vwap:S.vwap,fb:S.fb};
 }
 function runCouncil(){
   const x=buildCtx();if(!x)return null;
@@ -1516,49 +1540,76 @@ function drawChart(){
 const TFN={"1m":"1 د","3m":"3 د","5m":"5 د","15m":"15 د","1h":"ساعة","4h":"4 ساعات"};
 const TFL={"1m":"دقيقة","3m":"3 دقائق","5m":"5 دقائق","15m":"15 دقيقة","1h":"ساعة","4h":"4 ساعات"};
 const TF_ORDER=["5m","15m","1m","3m","1h","4h"];
+/* ===== توقع الشمعة الجاية =====
+   الشمعة الجاية = التي تفتح عند إغلاق الشمعة الجارية. قبل الإغلاق تكون القراءة "مبدئية":
+   تُحسب كأن الشمعة الجارية أُغلقت الآن، وتتثبّت لحظة الإغلاق فتصبح توقعاً مقفلاً للشمعة التي بدأت. */
+const PV={ct:0,d:null,since:0,flips:0};
+function trackPV(r,L){
+  const now=NOW();
+  if(PV.ct!==L.ct){PV.ct=L.ct;PV.d=r.d;PV.since=now;PV.flips=0;}
+  else if(r.d!==PV.d){PV.d=r.d;PV.since=now;PV.flips++;}
+}
+const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
 function renderSig(r){
-  const p=S.pending,L=last(S.candles),el=$("#sigbody"),t=T();if(!L)return;
-  const qualified=!!(p&&p.go&&Number.isFinite(p.conf)&&p.conf>=.55&&Number(p.calN)>=100);
-  const hasLock=!!p,d=hasLock?p.d:r.d;
+  const L=last(S.candles),el=$("#sigbody"),t=T();if(!L)return;
+  trackPV(r,L);
+  const p=S.pending&&S.pending.tf===S.tf&&S.pending.id===L.t?S.pending:null;   /* التوقع المقفل للشمعة الجارية */
+  const now=NOW(),total=Math.max(L.ct-L.t+1,1),left=Math.max(0,L.ct-now),fr=clamp(1-left/total,0,1),secLeft=left/1000;
+  const readyAt=Math.min(Math.max(12,total/1000*.08),90);
+  const stage=fr<.5?"early":secLeft>readyAt?"mid":"ready";
+  const d=r.d;
+  const q=!!(r.go&&Number.isFinite(r.conf)&&r.conf>=.55&&r.emp&&r.emp.n>=100);
+  const stab=(now-PV.since)/1000,stable=PV.flips<=2&&stab>=Math.min(45,total/1000*.15);
   const word=d>0?"صعود":d<0?"نزول":"لا اتجاه واضح",arrow=d>0?"↑":d<0?"↓":"—";
-  const cls=qualified?(d>0?"bull":"bear"):"weak",dc=d>0?"up":d<0?"dn":"";
+  const cls=q?(d>0?"bull":"bear"):"weak",dc=d>0?"up":d<0?"dn":"";
   let badge,sub;
-  if(qualified){
-    badge=`<span class="badge ok">إشارة موثّقة · الحد الإحصائي المحافظ ${((p.conf||0)*100).toFixed(0)}%</span>`;
-    sub="اجتازت فلاتر النموذج والمعايرة على سجل مماثل.";
+  if(q){
+    badge=`<span class="badge ok">إشارة موثّقة · الحد الإحصائي المحافظ ${(r.conf*100).toFixed(0)}%</span>`;
+    sub=stage==="ready"?(stable?"القراءة مستقرة وتتثبّت عند الإغلاق.":"القراءة لم تستقر بعد، انتظر التثبيت."):"إشارة مبدئية، تتأكد قرب الإغلاق.";
   }else if(d){
     badge=`<span class="badge warn2">ميل ضعيف · غير موثّق إحصائياً</span>`;
-    sub="هذا اتجاه مرجّح فقط. لا تعتمد عليه وحده في الدخول.";
+    sub="اتجاه مرجّح فقط. لا تدخل عليه وحده.";
   }else{
     badge=`<span class="badge">لا يوجد قرار</span>`;
-    sub="آراء المحللين متقاربة أو متعارضة، والأفضل الانتظار.";
+    sub="الآراء متقاربة أو متعارضة، والأفضل الانتظار.";
   }
-  const title=hasLock?`توقع الشمعة الحالية (${TFL[S.tf]||S.tf}) — مقفل`:`قراءة حيّة (لم يُقفل توقع بعد)`;
+  const stg={early:["🕐","قراءة مبكرة","الشمعة الحالية لم تكتمل وقد تنقلب القراءة"],mid:["🔍","قراءة تتضح","تقترب من شكلها النهائي"],ready:["🔒","على وشك التثبيت","تُقفل عند الإغلاق"]}[stage];
+  const flipTxt=PV.flips?`انقلبت ${PV.flips} ${PV.flips>2?"مرات":PV.flips===2?"مرتين":"مرة"}`:"لم تنقلب";
   const rows=[];
-  {const ld=r.d,tot=Math.max(r.ups+r.dns+r.neu,1);
-   const agree=hasLock&&p.d&&ld?(ld===p.d?` <span class="up">تؤكد التوقع</span>`:` <span class="dn">تخالف التوقع</span>`):"";
-   rows.push(`<div class="lrow"><span><span class="k">القراءة الحية الآن:</span> <b class="${dirCls(ld)}">${ld>0?"↑ صعود":ld<0?"↓ نزول":"محايد"}</b>${agree}</span><span class="split" title="صاعد / محايد / هابط"><i class="u" style="width:${r.ups/tot*100}%"></i><i class="n" style="width:${r.neu/tot*100}%"></i><i class="d" style="width:${r.dns/tot*100}%"></i></span><span class="mut">${r.ups} صعود · ${r.neu} محايد · ${r.dns} نزول</span></div>`);}
+  {const tot=Math.max(r.ups+r.dns+r.neu,1);
+   rows.push(`<div class="lrow"><span><span class="k">تصويت المحللين:</span> ${r.ups} صعود · ${r.neu} محايد · ${r.dns} نزول</span><span class="split" title="صاعد / محايد / هابط"><i class="u" style="width:${r.ups/tot*100}%"></i><i class="n" style="width:${r.neu/tot*100}%"></i><i class="d" style="width:${r.dns/tot*100}%"></i></span></div>`);}
   {const ma=r.master,m=t.master||{N:0};
-   const pc=v=>(Math.max(v,1-v)*100).toFixed(0)+"%",ar=v=>v>=.5?`<b class="up">↑ ${pc(v)}</b>`:`<b class="dn">↓ ${pc(v)}</b>`;
-   if(ma&&ma.st!=="learn"&&ma.pUp1!=null)rows.push(`<div class="lrow"><span><span class="k">الماستر (ميل متعلَّم):</span> الشمعة القادمة ${ar(ma.pUp1)}</span><span>خلال ~15 دقيقة ${ar(ma.pUpH)}</span></div>`);
-   else rows.push(`<div class="lrow"><span class="k">الماستر ما زال يتعلّم (${m.N||0} شمعة)، ولن يصوّت قبل 150 شمعة.</span></div>`);}
+   if(ma&&ma.st!=="learn"&&ma.pUp1!=null){
+     const pu=ma.pUp1,pc=Math.max(pu,1-pu),tx=pc<.54?`<b class="neu">متعادل</b>`:pu>=.5?`<b class="up">↑ ميل صعود ${(pc*100).toFixed(0)}%</b>`:`<b class="dn">↓ ميل نزول ${(pc*100).toFixed(0)}%</b>`;
+     rows.push(`<div class="lrow"><span><span class="k">الماستر (للشمعة الجاية):</span> ${tx}</span><span class="mut">ميل متعلَّم، لا يكفي وحده</span></div>`);
+   }else rows.push(`<div class="lrow"><span class="k">الماستر ما زال يتعلّم (${m.N||0} شمعة)، ولن يصوّت قبل 150 شمعة.</span></div>`);}
   const dots=t.hist.filter(x=>x.d).slice(0,10).map(x=>`<i class="${x.hit===1?"ok":"bad"}">${x.hit===1?"✓":"✕"}</i>`).join("")||`<span class="mut">لا نتائج مقيَّمة بعد</span>`;
   const g=t.c.go,rate=g.t?`${(g.h/g.t*100).toFixed(0)}% (${g.h} من ${g.t})`:"لا عيّنة بعد";
-  const dif=S.price!=null&&L.o!=null?S.price-L.o:null;
-  const stats=`<div class="mini"><div><span>نجاح الإشارات الموثّقة</span><b>${rate}</b></div><div><span>جودة النموذج</span><b>${(r.Q*100).toFixed(0)} من 100</b></div><div><span>السعر منذ افتتاح الشمعة</span><b class="num ${dif==null?"":dif>=0?"up":"dn"}">${dif==null?"—":sgn(dif)}</b></div></div>`+
+  const stats=`<div class="mini"><div><span>نجاح الإشارات الموثّقة</span><b>${rate}</b></div><div><span>جودة النموذج</span><b>${(r.Q*100).toFixed(0)} من 100</b></div><div><span>ثبات القراءة الحالية</span><b class="num">${mmss(stab)}</b></div></div>`+
     `<div class="lrow" style="margin-top:8px"><span class="k">آخر 10 نتائج مقيَّمة</span><span class="dots">${dots}</span></div>`;
+  /* الشمعة الحالية: توقعها المقفل عند فتحها، وهل السعر يسير معه */
+  const dif=S.price!=null?S.price-L.o:null;
+  let cur;
+  if(p){
+    const pq=!!(p.go&&Number.isFinite(p.conf)&&p.conf>=.55&&Number(p.calN)>=100),pd=p.d;
+    const track=pd&&dif?(pd*dif>0?`<span class="up">السعر يسير مع التوقع</span>`:`<span class="dn">السعر يسير عكس التوقع</span>`):"";
+    cur=`<div class="curbox"><div class="eyebrow">الشمعة الحالية · تُغلق بعد ${mmss(secLeft)} · توقعها المقفل عند فتحها</div><div class="lrow" style="margin-top:8px"><span><b class="${dirCls(pd)}">${pd>0?"↑ صعود":pd<0?"↓ نزول":"لا اتجاه"}</b> <span class="mut">${pd?(pq?"موثّق":"ميل ضعيف"):""}</span></span><span>${track} <b class="num ${dif==null?"":dif>=0?"up":"dn"}">${dif==null?"—":sgn(dif)}</b></span></div></div>`;
+  }else cur=`<div class="curbox"><div class="eyebrow">الشمعة الحالية · تُغلق بعد ${mmss(secLeft)}</div><div class="mut" style="margin-top:6px;font-size:13px">لا يوجد توقع مقفل لها (بدأ التشغيل أثناءها). التوقع القادم يُقفل عند إغلاقها.</div></div>`;
   let why="";
-  if(qualified){
-    const li=(p.pro||[]).map(x=>`<li><b>${esc(x.n)}</b>: ${esc(x.t)}</li>`).join("")+(p.con?`<li class="opp"><b>معارض — ${esc(p.con.n)}</b>: ${esc(p.con.t)}</li>`:"");
+  if(q){
+    const rs=dd=>dd?r.votes.filter(v=>!v.na&&v.d===dd).sort((a,b)=>Math.abs(b.s)-Math.abs(a.s)).slice(0,3).map(v=>({n:A.find(a=>a.id===v.id).name,t:v.t})):[];
+    const pro=rs(d),con=rs(-d)[0];
+    const li=pro.map(x=>`<li><b>${esc(x.n)}</b>: ${esc(x.t)}</li>`).join("")+(con?`<li class="opp"><b>معارض — ${esc(con.n)}</b>: ${esc(con.t)}</li>`:"");
     if(li)why=`<details class="reasons"><summary>أبرز أسباب هذا التوقع</summary><ul>${li}</ul></details>`;
   }else{
-    const ws=[...(hasLock?(p.why||[]):(r.why||[]))];
-    if(hasLock&&p.go&&!qualified)ws.unshift("نتيجة محفوظة من إصدار سابق بلا عيّنة معايرة صالحة.");
+    const ws=[...(r.why||[])];
     if(ws.length)why=`<details class="reasons"><summary>لماذا لا توجد إشارة موثّقة؟</summary><ul>${ws.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
   }
-  const h=`<div class="eyebrow" style="margin-bottom:8px">${title}</div>`+
-    `<div class="verdict ${cls}"><span class="arrow ${dc}">${arrow}</span><div class="grow"><div class="word ${dc}">${word}</div><div class="sub">${sub}</div>${badge}</div><div class="clock"><span>تُغلق الشمعة خلال</span><b id="cd">—</b></div></div>`+
-    `<div class="cdbar"><i id="cdbar"></i></div><div class="live-line">${rows.join("")}</div>${stats}${why}`;
+  const h=`<div class="eyebrow" style="margin-bottom:8px">توقع الشمعة الجاية (${TFL[S.tf]||S.tf}) · مبدئي حتى الإغلاق</div>`+
+    `<div class="verdict ${cls} ${stage==="early"?"early":""}"><span class="arrow ${dc}">${arrow}</span><div class="grow"><div class="word ${dc}">${word}</div><div class="sub">${sub}</div>${badge}</div><div class="clock"><span>تبدأ الشمعة الجاية خلال</span><b id="cd">—</b></div></div>`+
+    `<div class="cdbar"><i id="cdbar"></i></div>`+
+    `<div class="stg ${stage}"><span><b>${stg[0]} ${stg[1]}</b> · ${stg[2]}</span><span class="mut">${flipTxt}</span></div>`+
+    `<div class="live-line">${rows.join("")}</div>${cur}${stats}${why}`;
   if(el._h!==h){el._h=h;el.innerHTML=h;}$("#sig").className="box sigcard "+cls;
 }
 
@@ -1634,7 +1685,7 @@ function renderGate(r){
   h+=`<div class="g">الأداء الفعلي للبوابة (تتبّع أمامي): <b class="num ${f.t&&f.h/f.t>=.8?"up":"mut"}">${f.t?(f.h/f.t*100).toFixed(0)+"%":"—"}</b> <span class="num mut">(${f.h}/${f.t})</span></div>`;
   {const o=T().c.go;h+=`<div class="g">الأداء الفعلي للإشارات المستوفية: <b class="num ${o.t&&o.h/o.t>=.5?"up":"mut"}">${o.t?(o.h/o.t*100).toFixed(0)+"%":"—"}</b> <span class="num mut">(${o.h}/${o.t}) · متوسط الثقة المعروضة ${o.t?((o.cs||0)/o.t*100).toFixed(0)+"%":"—"}</span></div>`;}
   if(r.d&&r.gateOk)h+=`<div class="g">${r.cal?`النتيجة التاريخية عند هذه الجودة أو أعلى: <b class="num">${(r.emp.rate*100).toFixed(0)}%</b> <span class="num mut">(n=${r.emp.n})</span>`:"لا توجد نسبة نجاح معايرة بعد؛ يلزم 100 نتيجة مماثلة على الأقل."}</div>`;
-  if(p)h+=`<div class="g lock">🔒 المقفل للشمعة الجارية: <b class="${dirCls(p.d)}">${p.d>0?"صعود ▲":p.d<0?"نزول ▼":"محايد"}</b> · ${p.tier==="none"?"لا توجد إشارة":TIER[p.tier]}</div>`;
+  if(p)h+=`<div class="g lock">🔒 توقع الشمعة الحالية (مقفل عند فتحها): <b class="${dirCls(p.d)}">${p.d>0?"صعود ▲":p.d<0?"نزول ▼":"محايد"}</b> · ${p.tier==="none"?"لا توجد إشارة":TIER[p.tier]}</div>`;
   $("#gatebox").innerHTML=h;
 }
 function tile(l,v,sub,cls=""){return `<div class="tile"><span>${l}</span><b class="num ${cls}">${v}</b><small>${sub||"&nbsp;"}</small></div>`;}
@@ -1706,8 +1757,10 @@ function frameInner(){
     {const fw=$("#feedwarn"),age=S.lastMsg?now-S.lastMsg:null;
      fw.hidden=!(age>4000||(!S.lastMsg&&performance.now()>10000));
      fw.textContent=S.lastMsg?`⚠️ البيانات متوقفة منذ ${(age/1000).toFixed(0)} ثوانٍ، لا تعتمد على الإشارة حتى يعود الاتصال.`:"⚠️ تعذّر الاتصال بـ Binance. تحقق من الإنترنت، وجرّب VPN إن كانت الخدمة محجوبة في بلدك.";
-     const P=S.pending;document.title=`${S.price?fmt(S.price,0):"…"} ${P&&P.go&&P.conf>=.55&&P.calN>=100?(P.d>0?"↑ صاعد":"↓ هابط"):"⏸"} | مجلس المحللين`;}
-    const r=runCouncil();if(r){S.council=r;renderCouncil(r);renderSig(r);}
+     }
+    const r=runCouncil();if(r){S.council=r;renderCouncil(r);renderSig(r);
+      const qq=!!(r.go&&Number.isFinite(r.conf)&&r.conf>=.55&&r.emp&&r.emp.n>=100);
+      document.title=`${S.price?fmt(S.price,0):"…"} ${qq?(r.d>0?"↑ الجاية صعود":"↓ الجاية نزول"):"⏸"} | مجلس المحللين`;}
     if(S.lastMsg)setStatus(now-S.lastMsg<5000,now-S.lastMsg<5000?`مباشر من Binance · ${S.tps} صفقة/ث`:"لا بيانات منذ 5 ثوانٍ…");
   }
   if(now-lastSlow>1500){lastSlow=now;renderTables();renderTiles();renderLadder();renderFutures();renderRisk();renderOB();}
@@ -1901,8 +1954,8 @@ async function srvSync(){
 }
 function renderStrip(sm){
   const el=$("#strip");if(!el)return;
-  el.innerHTML='<div class="srvb">🟢 الخادم يحلّل كل الأطر على مدار الساعة حتى لو أغلقت الصفحة. اضغط على أي إطار لعرضه.</div>'+TF_ORDER.map(tf=>{
-    const q=sm.tfs[tf];if(!q)return "";const p=q.p,c=p&&p.go?(p.d>0?"up":"dn"):"mut";
+  el.innerHTML='<div class="srvb">🟢 الخادم يحلّل كل الأطر على مدار الساعة حتى لو أغلقت الصفحة. كل إطار يعرض قراءة شمعته الجاية (مبدئية حتى الإغلاق). اضغط على أي إطار لعرضه.</div>'+TF_ORDER.map(tf=>{
+    const q=sm.tfs[tf];if(!q)return "";const p=q.nx||q.p,c=p&&p.go?(p.d>0?"up":"dn"):"mut";   /* nx = قراءة الشمعة الجاية (مبدئية) */
     const txt=p&&p.go?(p.d>0?"↑ صعود":"↓ نزول"):p&&p.d?(p.d>0?"ميل ↑":"ميل ↓"):"لا قرار";
     const g=q.go&&q.go.t?`نجاح ${(q.go.h/q.go.t*100).toFixed(0)}% من ${q.go.t}`:"لا سجل بعد";
     return `<button data-tf="${tf}" class="${tf===S.tf?"on":""}"><b>${TFN[tf]}</b> <span class="${c}">${txt}</span><small>${g}</small></button>`;}).join("");

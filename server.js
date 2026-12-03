@@ -303,7 +303,13 @@ function safeSummary() {
         const p=S.pending;
         const calibrated=!!(p&&p.go&&Number.isFinite(p.conf)&&p.conf>=.55&&p.calN>=100);
         const go=T().c.go;
+        let nx=null;
+        try{
+          const r=runCouncil();
+          if(r)nx={d:r.d,go:!!(r.go&&Number.isFinite(r.conf)&&r.conf>=.55&&r.emp&&r.emp.n>=100)};
+        }catch(e){}
         return {
+          nx:nx,
           p:p&&{d:p.d,go:calibrated,conf:calibrated?p.conf:null,calN:p.calN||0,id:p.id},
           ct:S.candles.length?S.candles[S.candles.length-1].ct:null,
           go:go,
