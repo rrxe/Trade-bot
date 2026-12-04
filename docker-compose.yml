@@ -12,6 +12,11 @@ services:
       SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
       SUPABASE_TABLE: ${SUPABASE_TABLE:-council_state}
       SUPABASE_PUSH_SECONDS: ${SUPABASE_PUSH_SECONDS:-60}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      NTFY_SERVER: ${NTFY_SERVER:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      PAT_TFS: ${PAT_TFS:-5m,15m,1h,4h}
+      PUBLIC_URL: ${PUBLIC_URL:-}
     volumes:
       - council-data:/data
     healthcheck:

@@ -339,6 +339,65 @@ function watchdog() {
   }
 }
 
+/* ---------- ntfy: إشعار «3 شموع خضراء» من السيرفر (يعمل والتطبيق مغلق) ---------- */
+const NTFY_TOPIC = (process.env.NTFY_TOPIC || "").trim();
+const NTFY_SERVER = (process.env.NTFY_SERVER || "https://ntfy.sh").trim().replace(/\/+$/, "");
+const NTFY_TOKEN = (process.env.NTFY_TOKEN || "").trim();
+const NTFY_CLICK = (process.env.PUBLIC_URL || "").trim();
+const PAT_TFS = (process.env.PAT_TFS || "5m,15m,1h,4h").split(",").map(x => x.trim()).filter(x => TFLIST.includes(x));
+const ntfy = { enabled: !!NTFY_TOPIC, server: NTFY_SERVER, timeframes: PAT_TFS, sent: 0, lastSentAt: null, lastError: null };
+const patFired = Object.create(null);
+const patFailAt = Object.create(null);
+let ntfyTestAt = 0;
+
+async function ntfySend(title, message, priority = 4, tags = ["green_circle"]) {
+  const payload = { topic: NTFY_TOPIC, title, message, priority, tags };
+  if (NTFY_CLICK) payload.click = NTFY_CLICK;
+  const headers = { "Content-Type": "application/json" };
+  if (NTFY_TOKEN) headers.Authorization = `Bearer ${NTFY_TOKEN}`;
+  const res = await fetch(NTFY_SERVER, { method: "POST", headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(10000) });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status} ${text.slice(0, 120)}`);
+  }
+  ntfy.sent++; ntfy.lastSentAt = Date.now(); ntfy.lastError = null;
+}
+
+/* نفس شروط الصفحة: شمعتان مغلقتان خضراوان + الحالية خضراء، بعد 30% من عمرها، مرة لكل شمعة. */
+const PAT_CHECK = `(() => {
+  const c=S.candles,F=c[c.length-1];
+  if(!F||c.length<4||F.x)return null;
+  const a=c[c.length-2],b=c[c.length-3];
+  if(!(a&&b&&a.x&&b.x&&a.c>a.o&&b.c>b.o&&F.c>F.o))return null;
+  const now=NOW(),total=F.ct-F.t+1;
+  if(now>F.ct||now-F.t<total*.3)return null;
+  if(S.lastMsg&&now-S.lastMsg>15000)return null;
+  const st=patStats();
+  return {key:S.tf+":"+F.t,left:mmss((F.ct-now)/1000),n:st.n,red:st.red,price:S.price,tfn:TFL[S.tf]||S.tf};
+})()`;
+
+async function patTick() {
+  if (!ntfy.enabled) return;
+  for (const tf of PAT_TFS) {
+    if (!contexts[tf]) continue;
+    let r = null;
+    try { r = runInFrame(tf, PAT_CHECK); } catch (error) { continue; }
+    if (!r || patFired[tf] === r.key) continue;
+    if (Date.now() - (patFailAt[tf] || 0) < 10000) continue;
+    patFired[tf] = r.key;
+    const stat = r.n ? `تاريخياً: الرابعة حمراء ${(r.red / r.n * 100).toFixed(0)}% (من ${r.n} حالة).` : "لا إحصاء كافٍ لهذا النمط.";
+    const price = Number.isFinite(r.price) ? `\nBTC ${r.price.toLocaleString("en-US", { maximumFractionDigits: 1 })}` : "";
+    try {
+      await ntfySend(`🟢🟢🟢 ثلاث شموع خضراء · ${r.tfn}`, `الثالثة خضراء الآن وتُغلق بعد ${r.left}.\n${stat} تأكد قبل الدخول.${price}`);
+      log("ntfy: sent", r.key);
+    } catch (error) {
+      patFired[tf] = null; patFailAt[tf] = Date.now();
+      ntfy.lastError = error.message;
+      log("ntfy failed:", error.message);
+    }
+  }
+}
+
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
@@ -388,7 +447,8 @@ const server = http.createServer(async (req, res) => {
         volume: "mounted_data_directory",
         savedAt: saved.savedAt,
         timeframes: Object.keys(saved.tf),
-        supabase: { ...sb, pending: !!sbPending }
+        supabase: { ...sb, pending: !!sbPending },
+        ntfy: { enabled: ntfy.enabled, server: ntfy.server, timeframes: ntfy.timeframes, sent: ntfy.sent, lastSentAt: ntfy.lastSentAt, lastError: ntfy.lastError }
       });
     }
     if (url.pathname === "/api/backup" && req.method === "GET") {
@@ -400,6 +460,18 @@ const server = http.createServer(async (req, res) => {
         "Cache-Control": "no-store"
       });
       return res.end(body);
+    }
+    if (url.pathname === "/api/ntfy-test" && req.method === "GET") {
+      if (!ntfy.enabled) return json({ ok: false, error: "NTFY_TOPIC is not set" }, 400);
+      if (Date.now() - ntfyTestAt < 10000) return json({ ok: false, error: "wait_10_seconds" }, 429);
+      ntfyTestAt = Date.now();
+      try {
+        await ntfySend("✅ اختبار الإشعارات", "إذا وصلتك هذه الرسالة فإشعارات مجلس المحللين تعمل.", 3, ["white_check_mark"]);
+        return json({ ok: true });
+      } catch (error) {
+        ntfy.lastError = error.message;
+        return json({ ok: false, error: error.message }, 502);
+      }
     }
     if (url.pathname === "/api/sens" && req.method === "POST") {
       const input = await readBody();
@@ -445,6 +517,8 @@ async function main() {
   TFLIST.forEach((tf, index) => setTimeout(() => boot(tf), index * 1500));
   setInterval(flush, 10000).unref?.();
   setInterval(watchdog, 30000).unref?.();
+  setInterval(patTick, 1000).unref?.();
+  log(ntfy.enabled ? "ntfy: enabled for " + PAT_TFS.join(",") : "ntfy: disabled (NTFY_TOPIC not set)");
   const shutdown = async signal => {
     if (shuttingDown) return;
     shuttingDown = true;
@@ -461,4 +535,4 @@ async function main() {
 }
 
 if (require.main === module) main();
-else module.exports = { boot, contexts, runInFrame, flush, safeSummary, server, STATE_FILE, restoreFromSupabase, sb };
+else module.exports = { patTick, patFired, ntfy, boot, contexts, runInFrame, flush, safeSummary, server, STATE_FILE, restoreFromSupabase, sb };
