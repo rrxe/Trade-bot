@@ -342,7 +342,8 @@ function watchdog() {
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".svg": "image/svg+xml; charset=utf-8"
+  ".svg": "image/svg+xml; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8"
 };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
@@ -419,7 +420,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const file = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
-    if (["index.html", "manifest.webmanifest", "icon.svg"].includes(file)) {
+    if (["index.html", "manifest.webmanifest", "icon.svg", "sw.js"].includes(file)) {
       res.writeHead(200, {
         "Content-Type": CONTENT_TYPES[path.extname(file)] || "application/octet-stream",
         "Content-Security-Policy": CSP,

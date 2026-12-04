@@ -77,6 +77,7 @@ main{max-width:1100px;margin:auto;padding:16px 16px 8px;display:grid;gap:14px}
 .cdbar{height:4px;border-radius:3px;background:var(--panel2);margin-top:10px;overflow:hidden;direction:ltr}
 .cdbar i{display:block;height:100%;background:var(--acc);transition:width .5s linear}
 .live-line{display:grid;gap:8px;margin-top:12px}
+.patbox{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid #2a7a60;background:#12301f;font-size:13.5px;line-height:1.7}
 .verdict.early{opacity:.82}
 .stg{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
 .stg.ready{border-color:#2a7a60}
@@ -107,7 +108,11 @@ main{max-width:1100px;margin:auto;padding:16px 16px 8px;display:grid;gap:14px}
 .strip small{display:block;color:var(--mut);font-size:11px}
 
 /* الشارت */
-#chart{width:100%;height:320px;display:block;direction:ltr;touch-action:pan-y;cursor:grab}
+#chart{width:100%;height:320px;display:block;direction:ltr;touch-action:none;cursor:grab}
+.zoombar{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-top:8px}
+.zoombar button{background:var(--panel2);border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:9px 4px;cursor:pointer;font-size:13px;white-space:nowrap}
+.zoombar button.on{border-color:var(--acc);color:var(--acc)}
+.zoombar small{display:block;color:var(--mut);font-size:11px;margin-top:4px}
 .tools{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .tools::-webkit-scrollbar{display:none}
 .tools button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px;white-space:nowrap}
@@ -305,9 +310,12 @@ th{color:var(--mut);font-weight:600;font-size:12px}
   <div class="page on" data-page="pred">
     <section class="box sigcard" id="sig">
       <div id="feedwarn" class="warn" hidden></div>
+      <div id="patbox" class="patbox" hidden></div>
       <div class="hero-top"><h1>توقع الشمعة القادمة</h1><nav class="tfs" id="tfs" aria-label="الإطار الزمني"></nav></div>
       <div id="sigbody">جاري تحميل بيانات Binance…</div>
       <label class="alrt"><input type="checkbox" id="snd"> تنبيه صوتي واهتزاز عند ظهور إشارة موثّقة</label>
+      <label class="alrt"><input type="checkbox" id="pat3"> 🔔 إشعار عند 3 شموع خضراء (شمعتان مغلقتان + الثالثة خضراء قبل إغلاقها)</label>
+      <div class="mut" id="patinfo" style="font-size:12.5px;line-height:1.7;margin-top:4px"></div>
     </section>
 
     <section class="box obmini-box"><div id="obmini"></div></section>
@@ -319,6 +327,8 @@ th{color:var(--mut);font-weight:600;font-size:12px}
         <span class="tools" id="tools"><button data-t="cur" class="on">تحريك</button><button data-t="h">خط أفقي</button><button data-t="t">خط اتجاه</button><button data-a="undo">تراجع</button><button data-a="clr">مسح</button><button data-a="zi">＋</button><button data-a="zo">－</button><button data-a="now">الآن</button></span>
       </div>
       <canvas id="chart"></canvas>
+      <div class="zoombar" id="zoombar"><button data-a="zi">↔ ＋ قرّب</button><button data-a="zo">↔ － بعّد</button><button data-a="yi">↕ ＋ كبّر</button><button data-a="yo">↕ － صغّر</button><button data-a="hu">⤢ أكبر</button><button data-a="hd">⤡ أصغر</button><button data-a="fit">ضبط</button><button data-a="lock">🔒 تمرير الصفحة</button></div>
+      <small class="mut" style="display:block;margin-top:6px;font-size:11.5px">قرص بإصبعين أفقياً = تقريب وتبعيد · عمودياً = تكبير السعر · اسحب على محور السعر (اليمين) للتكبير العمودي · نقرتان = ضبط تلقائي</small>
       <div class="legend"><span><i style="background:#6ea8ff"></i>EMA 21</span><span><i style="background:#d6ad57"></i>VWAP اليوم</span><span><i style="background:#2dbb88"></i>جدار شراء</span><span><i style="background:#df6670"></i>جدار بيع</span></div>
     </section>
 
@@ -1048,8 +1058,9 @@ function mP(tab,keys,kr){
 function mPrune(tab,max){const ks=Object.keys(tab);if(ks.length<=max)return;ks.sort((a,b)=>tab[a].n-tab[b].n).slice(0,ks.length-Math.floor(max*.8)).forEach(k=>delete tab[k]);}
 function mLevels(cc,j,type,c){
   const a=c.a,e=cc[j].c;
-  if(type==="B"){const sw=Math.min(...cc.slice(j-7,j+1).map(k=>k.l)),R=clamp(e-sw+.2*a,.7*a,1.6*a);return {dir:1,entry:e,stop:e-R,target:e+1.2*R,R};}
-  const sw=Math.max(...cc.slice(j-7,j+1).map(k=>k.h)),R=clamp(sw-e+.2*a,.7*a,1.6*a);return {dir:-1,entry:e,stop:e+R,target:e-1.2*R,R};
+  const sl=cc.slice(j-7,j+1);   /* sw = سعر القاع/القمة المحتملة نفسها (أدنى/أعلى سعر في آخر 8 شموع)، ago = قبل كم شمعة */
+  if(type==="B"){const sw=Math.min(...sl.map(k=>k.l)),R=clamp(e-sw+.2*a,.7*a,1.6*a);return {dir:1,entry:e,stop:e-R,target:e+1.2*R,R,sw,ago:7-sl.findIndex(k=>k.l===sw)};}
+  const sw=Math.max(...sl.map(k=>k.h)),R=clamp(sw-e+.2*a,.7*a,1.6*a);return {dir:-1,entry:e,stop:e+R,target:e-1.2*R,R,sw,ago:7-sl.findIndex(k=>k.h===sw)};
 }
 function mBarrier(cc,j,lv,H){
   for(let q=j+1;q<=j+H&&q<cc.length;q++){const k=cc[q];
@@ -1488,7 +1499,7 @@ async function start(tf){
 }
 
 /* ================= الرسم ================= */
-const V={n:90,off:0,tool:"cur",DR:[],drTf:null,tmp:null,G:null};
+const V={n:90,off:0,ys:1,yo:0,hp:0,lock:false,tool:"cur",DR:[],drTf:null,tmp:null,G:null};   /* ys: تكبير السعر عمودياً، yo: إزاحة السعر، hp: ارتفاع الشارت px */
 function drLoad(){if(V.drTf!==S.tf){V.drTf=S.tf;V.tmp=null;try{V.DR=JSON.parse(localStorage.getItem("dr_"+S.tf))||[];}catch(e){V.DR=[];}}}
 function drSave(){try{localStorage.setItem("dr_"+S.tf,JSON.stringify(V.DR));}catch(e){}}
 function toData(ev){const G=V.G;if(!G)return null;const r=$("#chart").getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;return {t:G.t0+(x/G.cw-.5)*G.dt,p:G.mn+(G.h-18-y)/(G.h-30)*(G.mx-G.mn)};}
@@ -1503,6 +1514,7 @@ function drawChart(){
   const N=Math.min(V.n,all.length);V.off=clamp(V.off,0,all.length-N);
   const e1=all.length-V.off,s1=e1-N,d=all.slice(s1,e1),ev=ema(all.map(k=>k.c),21).slice(s1,e1),dt=all[1].t-all[0].t;
   let mx=Math.max(...d.map(k=>k.h)),mn=Math.min(...d.map(k=>k.l));const pad=(mx-mn)*.1||1;mx+=pad;mn-=pad;
+  {const mid=(mx+mn)/2+V.yo,half=(mx-mn)/2/V.ys;mx=mid+half;mn=mid-half;}   /* تكبير/تصغير وتحريك السعر */
   const pw=66,cw=(w-pw)/N,Y=v=>h-18-(v-mn)/(mx-mn)*(h-30),X=t=>((t-d[0].t)/dt+.5)*cw;
   V.G={cw,mn,mx,h,w,t0:d[0].t,dt};
   g.font="11px sans-serif";g.fillStyle="#8394ad";g.strokeStyle="#16233a";g.lineWidth=1;
@@ -1512,6 +1524,8 @@ function drawChart(){
   g.strokeStyle="#5aa2ff";g.lineWidth=1.5;g.beginPath();ev.forEach((v,i)=>{const x=i*cw+cw/2;i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v));});g.stroke();
   const line=(v,col,dash,label)=>{if(v<mn||v>mx)return;const y=Y(v);g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(0,y);g.lineTo(w-pw,y);g.stroke();g.setLineDash([]);if(label){g.fillStyle=col;g.font="10px sans-serif";g.fillText(label,6,y-3);}};
   if(S.vwap)line(S.vwap,"#e9b949",[6,4],"VWAP");
+  {const mm=S.council&&S.council.master;   /* القمة/القاع الذي يراه الماستر */
+   if(mm&&mm.e&&mm.lv&&mm.lv.sw)line(mm.lv.sw,"#c58bff",[8,4],mm.e.type==="B"?"قاع محتمل":"قمة محتملة");}
   if(S.deep.ok)S.deep.walls.filter(z=>z.age>=8).forEach(z=>line(z.price,z.side==="b"?up:dn,[2,3],`جدار ${z.qty.toFixed(0)} BTC`));
   /* رسوماتك */
   g.lineWidth=1.5;g.strokeStyle="#ffd36b";g.fillStyle="#ffd36b";
@@ -1523,17 +1537,52 @@ function drawChart(){
   if(si>=0){const k=d[si],x=si*cw+cw/2;g.font="bold 15px sans-serif";g.fillStyle=P.d>0?up:dn;g.textAlign="center";g.fillText(P.d>0?"▲":"▼",x,P.d>0?Y(k.l)+16:Y(k.h)-6);g.textAlign="start";}
   if(V.off===0){const py=Y(S.price),col=S.price>=last(d).o?up:dn;line(S.price,col,[4,4]);g.fillStyle=col;g.fillRect(w-pw,py-9,pw,18);g.fillStyle="#04101f";g.font="bold 11px sans-serif";g.fillText(fmt(S.price,1),w-pw+5,py+4);}
 }
-(()=>{const cv=$("#chart");let dx0=null;
-  cv.addEventListener("pointerdown",e=>{if(V.tool==="cur"){dx0=e.clientX;try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
+(()=>{const cv=$("#chart");let dx0=null,dy0=null,axis=false;
+  const pts=new Map();let pin=null;
+  const pd=()=>{const a=[...pts.values()];return {d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,dx:Math.abs(a[0].x-a[1].x),dy:Math.abs(a[0].y-a[1].y)};};
+  const setH=px=>{V.hp=clamp(px,200,640);cv.style.height=V.hp+"px";};
+  const reset=()=>{V.n=90;V.off=0;V.ys=1;V.yo=0;};
+  cv.addEventListener("pointerdown",e=>{
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    if(pts.size===2){const q=pd();pin={d:q.d,n:V.n,ys:V.ys,vert:q.dy>q.dx};dx0=null;V.tmp=null;return;}   /* قرص بإصبعين */
+    if(V.tool==="cur"){
+      const r=cv.getBoundingClientRect();axis=V.G&&(e.clientX-r.left)>V.G.w-66;   /* السحب على محور السعر = تكبير عمودي */
+      dx0=e.clientX;dy0=e.clientY;return;}
     const q=toData(e);if(!q)return;
     if(V.tool==="h"){V.DR.push({k:"h",p:q.p});drSave();}
     else if(!V.tmp)V.tmp={t:q.t,p:q.p};else{V.DR.push({k:"t",t1:V.tmp.t,p1:V.tmp.p,t2:q.t,p2:q.p});V.tmp=null;drSave();}});
-  cv.addEventListener("pointermove",e=>{if(dx0!=null&&V.G){const k=Math.trunc((e.clientX-dx0)/V.G.cw);if(k){V.off+=k;dx0+=k*V.G.cw;}}else if(V.tmp)V.tmp.m=toData(e);});
-  const end=()=>{dx0=null;};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
-  cv.addEventListener("wheel",e=>{e.preventDefault();V.n=clamp(Math.round(V.n*(e.deltaY>0?1.15:.87)),20,300);},{passive:false});
-  $("#tools").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.t){V.tool=b.dataset.t;V.tmp=null;cv.style.cursor=V.tool==="cur"?"grab":"crosshair";document.querySelectorAll("#tools [data-t]").forEach(x=>x.classList.toggle("on",x===b));}
-    else{const a=b.dataset.a;if(a==="undo"){V.DR.pop();drSave();}else if(a==="clr"){V.DR=[];drSave();}else if(a==="zi")V.n=Math.max(20,Math.round(V.n*.75));else if(a==="zo")V.n=Math.min(300,Math.round(V.n*1.3));else if(a==="now")V.off=0;}};
+  cv.addEventListener("pointermove",e=>{
+    if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pin&&pts.size>=2){const q=pd();
+      if(pin.vert)V.ys=clamp(pin.ys*q.d/pin.d,.3,8);else V.n=clamp(Math.round(pin.n*pin.d/q.d),20,300);return;}
+    if(dx0!=null&&V.G){
+      if(axis){V.ys=clamp(V.ys*Math.exp((dy0-e.clientY)/160),.3,8);dy0=e.clientY;return;}
+      const k=Math.trunc((e.clientX-dx0)/V.G.cw);if(k){V.off+=k;dx0+=k*V.G.cw;}
+      if(V.ys!==1||V.yo!==0){V.yo+=(e.clientY-dy0)/(V.G.h-30)*(V.G.mx-V.G.mn);dy0=e.clientY;}
+    }else if(V.tmp)V.tmp.m=toData(e);});
+  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pin=null;if(!pts.size){dx0=null;axis=false;}};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+  cv.addEventListener("wheel",e=>{e.preventDefault();
+    if(e.shiftKey||e.altKey)V.ys=clamp(V.ys*(e.deltaY>0?.88:1.14),.3,8);   /* Shift + عجلة = تكبير السعر */
+    else V.n=clamp(Math.round(V.n*(e.deltaY>0?1.15:.87)),20,300);},{passive:false});
+  cv.addEventListener("dblclick",reset);   /* نقرتان = ضبط تلقائي */
+  const act=b=>{
+    if(b.dataset.t){V.tool=b.dataset.t;V.tmp=null;cv.style.cursor=V.tool==="cur"?"grab":"crosshair";document.querySelectorAll("#tools [data-t]").forEach(x=>x.classList.toggle("on",x===b));return;}
+    const a=b.dataset.a;
+    if(a==="undo"){V.DR.pop();drSave();}else if(a==="clr"){V.DR=[];drSave();}
+    else if(a==="zi")V.n=Math.max(20,Math.round(V.n*.75));
+    else if(a==="zo")V.n=Math.min(300,Math.round(V.n*1.3));
+    else if(a==="yi")V.ys=Math.min(8,V.ys*1.3);
+    else if(a==="yo")V.ys=Math.max(.3,V.ys/1.3);
+    else if(a==="hu")setH((V.hp||cv.getBoundingClientRect().height)+80);
+    else if(a==="hd")setH((V.hp||cv.getBoundingClientRect().height)-80);
+    else if(a==="fit")reset();
+    else if(a==="now")V.off=0;
+    else if(a==="lock"){V.lock=!V.lock;cv.style.touchAction=V.lock?"pan-y":"none";b.classList.toggle("on",V.lock);b.textContent=V.lock?"🔓 الشارت ثابت":"🔒 تمرير الصفحة";}
+  };
+  $("#tools").onclick=e=>{const b=e.target.closest("button");if(b)act(b);};
+  const zb=$("#zoombar");if(zb)zb.onclick=e=>{const b=e.target.closest("button");if(b)act(b);};
 })();
 
 /* ================= بطاقة توقع الشمعة القادمة (مقفلة، لا تتغير حتى الإغلاق) ================= */
@@ -1651,8 +1700,10 @@ function renderMaster(ma){
   if(ma.st==="calm")h+=`<div class="signal-state neutral"><span class="signal-icon">—</span><div><b>لا أرى قمة ولا قاعاً الآن</b><small>الماستر لا يتدخل ولا يصوّت.</small></div></div>`;
   else{
     const e=ma.e,lv=ma.lv,B=lv.dir>0,nm=B?"قاع":"قمة",fx=fmt,ok=ma.st==="idea",rr=Math.abs(lv.target-lv.entry)/lv.R;
-    if(!ok)h+=`<div class="signal-state neutral"><span class="signal-icon">👀</span><div><b>أرى ${nm} محتملاً لكن لا أنصح بدخول</b><small>${ma.why?esc(ma.why):e.n<25?`جرّبت هذا النمط ${e.n.toFixed(0)} مرة فقط (أحتاج 25).`:`سجلي بهذا النمط ${pc(e.rate)} (حد أدنى ${pc(e.lb)}) ولا يكفي.`}</small></div></div>`;
-    else h+=`<div class="signal-state ${B?"bull":"bear"}"><span class="signal-icon">${B?"↑":"↓"}</span><div><b>أحس هذا ${nm} محتمل: فكرة ${B?"شراء":"بيع"}</b><small>قوة النمط ${pc(e.str)} · نجح ${pc(e.rate)} من ${e.n.toFixed(0)} حالة مشابهة (حد أدنى ${pc(e.lb)})</small></div></div>
+    const cur=S.price,dp=cur!=null?(cur/lv.sw-1)*100:null,agoT=lv.ago===0?"الشمعة الحالية":`قبل ${lv.ago} ${lv.ago>2?"شموع":lv.ago===2?"شمعتين":"شمعة"}`;
+    const where=`<br>📍 ${nm} المحتملة عند <b class="num">${fx(lv.sw)}</b> (${agoT})${dp!=null?` · السعر الآن <span class="num">${fx(cur)}</span> (${sgn(dp)}% عن المستوى)`:""}. موضّحة بخط على الشارت.`;
+    if(!ok)h+=`<div class="signal-state neutral"><span class="signal-icon">👀</span><div><b>أرى ${nm} محتملاً لكن لا أنصح بدخول</b><small>${ma.why?esc(ma.why):e.n<25?`جرّبت هذا النمط ${e.n.toFixed(0)} مرة فقط (أحتاج 25).`:`سجلي بهذا النمط ${pc(e.rate)} (حد أدنى ${pc(e.lb)}) ولا يكفي.`}${where}</small></div></div>`;
+    else h+=`<div class="signal-state ${B?"bull":"bear"}"><span class="signal-icon">${B?"↑":"↓"}</span><div><b>أحس هذا ${nm} محتمل: فكرة ${B?"شراء":"بيع"}</b><small>قوة النمط ${pc(e.str)} · نجح ${pc(e.rate)} من ${e.n.toFixed(0)} حالة مشابهة (حد أدنى ${pc(e.lb)})${where}</small></div></div>
       <div class="signal-stats"><div><span>دخول</span><b class="num">${fx(lv.entry)}</b></div><div><span>وقف</span><b class="num dn">${fx(lv.stop)}</b></div><div><span>هدف</span><b class="num up">${fx(lv.target)}</b></div><div><span>عائد/مخاطرة</span><b class="num">${rr.toFixed(1)}:1</b></div></div>
       <div class="signal-note">صلاحية الفكرة 4 شموع من هذا الإطار.${ma.stale?" <b class=\"dn\">السعر ابتعد عن سعر الدخول، لا تلاحقه.</b>":""} الهدف ${ma.tgtPct.toFixed(2)}% من السعر${ma.tgtPct<.4?" <b class=\"dn\">وهو قريب من عمولة الذهاب والإياب (~0.2%)، فقد تأكل الربح.</b>":""}${B?"":" البيع يحتاج عقوداً آجلة (Futures)، وفي السبوت اعتبره تحذيراً للخروج."}${nw*lv.dir<-.3?" <b class=\"dn\">⚠️ يعاكس اتجاه الأخبار لليوم.</b>":""}</div>`;
   }
@@ -1735,7 +1786,62 @@ function renderTables(){
 let lastAnalysis=0,lastSlow=0,lastPrice=null;
 const MORE={open:true};let lastCk="";
 function frame(){try{frameInner();}catch(e){window.__frameErr=e;console.error("frame",e);}requestAnimationFrame(frame);}   /* خطأ في رسم واحد لا يوقف الصفحة */
+/* ===== تنبيه: شمعتان خضراوان مغلقتان + الثالثة (لم تُغلق بعد) خضراء ===== */
+const PAT={on:false,fired:null,sk:0,st:{n:0,red:0}};
+try{PAT.on=localStorage.getItem("pat3g")==="1";}catch(e){}
+function patStats(){   /* على الشموع المغلقة المتاحة لهذا الإطار: كل ثلاث خضراء متتالية، هل الرابعة كانت حمراء؟ */
+  const c=S.candles.filter(k=>k.x);let n=0,red=0;
+  for(let i=2;i<c.length-1;i++){
+    if(c[i].c>c[i].o&&c[i-1].c>c[i-1].o&&c[i-2].c>c[i-2].o){n++;if(c[i+1].c<c[i+1].o)red++;}
+  }
+  return {n,red};
+}
+function patInfo(){
+  const el=$("#patinfo");if(!el)return;
+  const st=PAT.st,perm=typeof Notification!=="undefined"?Notification.permission:"unsupported";
+  let t=st.n?`قياس حي على هذا الإطار: بعد كل 3 شموع خضراء مغلقة، كانت الرابعة حمراء ${(st.red/st.n*100).toFixed(0)}% (${st.red} من ${st.n} حالة).`:"لا توجد حالات كافية لقياس النمط على هذا الإطار.";
+  if(PAT.on&&perm!=="granted")t+=` ⚠️ إشعارات المتصفح غير مسموحة (${perm==="unsupported"?"غير مدعومة":"فعّلها من إعدادات الموقع"})، فسيظهر التنبيه داخل الصفحة فقط.`;
+  el.textContent=t;
+}
+async function patNotify(title,body){
+  try{if(navigator.vibrate)navigator.vibrate([250,120,250]);}catch(e){}
+  try{beep(1);}catch(e){}
+  try{
+    if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    const opt={body,tag:"pat3g",renotify:true,icon:"icon.svg",vibrate:[250,120,250],dir:"rtl",lang:"ar"};
+    if(reg&&reg.showNotification)await reg.showNotification(title,opt);else new Notification(title,opt);
+  }catch(e){}
+}
+function checkPat(){
+  const c=S.candles,F=last(c),box=$("#patbox");if(!F||c.length<4)return;
+  const lastClosed=[...c].reverse().find(k=>k.x);
+  if(lastClosed&&PAT.sk!==lastClosed.t){PAT.sk=lastClosed.t;PAT.st=patStats();patInfo();}
+  const key=S.tf+":"+F.t;
+  if(box&&PAT.fired&&PAT.fired!==key){box.hidden=true;PAT.fired=null;}   /* تنتهي الرسالة بإغلاق الشمعة */
+  if(!PAT.on||F.x)return;
+  const a=c[c.length-2],b=c[c.length-3];
+  if(!(a&&b&&a.x&&b.x&&a.c>a.o&&b.c>b.o&&F.c>F.o))return;
+  if(PAT.fired===key||PAT.done===key)return;
+  const total=F.ct-F.t+1;if(NOW()-F.t<total*.3)return;   /* لا ننبّه في أول 30% من الشمعة لأن لونها يتقلب */
+  PAT.fired=PAT.done=key;
+  const st=PAT.st,left=mmss((F.ct-NOW())/1000),tfn=TFL[S.tf]||S.tf;
+  const body=`الثالثة خضراء الآن وتُغلق بعد ${left}. `+(st.n?`تاريخياً على هذا الإطار: الرابعة حمراء ${(st.red/st.n*100).toFixed(0)}% (من ${st.n} حالة). تأكد قبل الدخول.`:"لا إحصاء كافٍ لهذا النمط. تأكد قبل الدخول.");
+  const title=`🟢🟢🟢 ثلاث شموع خضراء · ${tfn}`;
+  if(box){box.hidden=false;box.textContent=title+" — "+body;}
+  patNotify(title,body);
+}
+(()=>{const cb=$("#pat3");if(!cb)return;cb.checked=PAT.on;
+  const reg=async()=>{try{if(navigator.serviceWorker)await navigator.serviceWorker.register("sw.js");}catch(e){}};
+  if(PAT.on)reg();
+  cb.onchange=async()=>{
+    PAT.on=cb.checked;try{localStorage.setItem("pat3g",PAT.on?"1":"0");}catch(e){}
+    if(PAT.on){await reg();try{if(typeof Notification!=="undefined"&&Notification.permission==="default")await Notification.requestPermission();}catch(e){}}
+    patInfo();};
+})();
+
 function frameInner(){
+  try{checkPat();}catch(e){}
   const now=NOW();
   if(S.price!=null){
     const el=$("#price");if(S.price!==lastPrice)el.textContent=fmt(S.price,2);
@@ -1749,7 +1855,7 @@ function frameInner(){
       if(cdE)cdE.textContent=(h?h+":":"")+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
       if(cdB)cdB.style.width=(100-clamp(ms/(L.ct-L.t+1),0,1)*100).toFixed(1)+"%";
     }
-    const ck=[S.price,S.candles.length,V.n,V.off,V.DR.length,V.tool,V.tmp&&V.tmp.m&&V.tmp.m.p,S.pending&&S.pending.id,S.vwap,$("#chart").clientWidth].join();
+    const ck=[S.price,S.candles.length,V.n,V.off,V.DR.length,V.tool,V.tmp&&V.tmp.m&&V.tmp.m.p,S.pending&&S.pending.id,S.vwap,$("#chart").clientWidth,V.ys,V.yo,V.hp].join();
     if(ck!==lastCk){lastCk=ck;drawChart();}
   }
   if(now-lastAnalysis>(MORE.open?400:500)){
