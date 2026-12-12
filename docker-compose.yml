@@ -1,0 +1,37 @@
+services:
+  council:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      AUTH: ${AUTH:-}
+      PORT: "8080"
+      DATA_DIR: /data
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
+      SUPABASE_TABLE: ${SUPABASE_TABLE:-council_state}
+      SUPABASE_PUSH_SECONDS: ${SUPABASE_PUSH_SECONDS:-60}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      NTFY_SERVER: ${NTFY_SERVER:-https://ntfy.sh}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      PAT_TFS: ${PAT_TFS:-5m,15m}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      RED_MIN_RATE: ${RED_MIN_RATE:-0.60}
+      RED_MIN_N: ${RED_MIN_N:-40}
+      RED_MIN_RUN: ${RED_MIN_RUN:-3}
+      STREAK_NEAR: ${STREAK_NEAR:-3}
+      STREAK_MIN_LEN: ${STREAK_MIN_LEN:-4}
+      LEGACY_ALERTS: ${LEGACY_ALERTS:-0}
+    volumes:
+      - council-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  council-data:
+    name: council-data
