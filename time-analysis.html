@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1017">
+<title>تحليل أوقات السوق | STORM</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#0b1017;--surface:#121a24;--surface2:#0f161f;--surface3:#182331;
+  --line:#263443;--line2:#344657;--text:#f2f6fa;--muted:#91a1b1;--blue:#78b9ed;
+  --green:#35c88e;--red:#f0717d;--amber:#e6bd6d;--radius:18px;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 420px at 80% -10%,rgba(61,119,166,.15),transparent 60%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.wrap{width:min(960px,100%);margin:auto;padding:18px 14px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;border:1px solid #34516a;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#1c3850,#111d29);color:#a8d7fa;font-weight:900;font-size:17px}.brand h1{font-size:15px;letter-spacing:.3px;margin:0}.brand p{font-size:11px;color:var(--muted);margin:4px 0 0}.back{border:1px solid var(--line2);background:var(--surface);border-radius:12px;padding:10px 13px;color:#dce8f2;font-size:12px;white-space:nowrap}
+.hero{background:linear-gradient(145deg,rgba(28,55,78,.55),rgba(18,26,36,.98) 58%);border:1px solid #2a4054;border-radius:22px;padding:20px;margin-bottom:13px}.eyebrow{color:#9fcdf0;font-size:10px;font-weight:800;letter-spacing:1px}.hero h2{font-size:23px;line-height:1.35;margin:8px 0}.hero>p{font-size:13px;line-height:1.9;color:#b0bdc9;margin:0;max-width:690px}.controls{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;margin-top:17px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 7px}.field input,.field select{width:100%;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:#0c131b;color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--blue)}.run{height:44px;align-self:end;padding:0 21px;border:0;border-radius:12px;background:#dcecf8;color:#10202d;font-size:13px;font-weight:900;white-space:nowrap}.run:disabled{opacity:.5;cursor:wait}.progress-wrap{display:none;margin-top:15px}.progress-wrap.show{display:block}.progress-top{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px;margin-bottom:7px}.progress{height:7px;border-radius:99px;background:#293746;overflow:hidden}.progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#4a93ca,#9bcff1);border-radius:99px;transition:width .2s}.error{display:none;margin-top:12px;padding:11px 13px;border:1px solid #75434a;background:#2b171d;border-radius:12px;color:#ffb2ba;font-size:12px;line-height:1.7}.error.show{display:block}
+.status{display:flex;align-items:center;gap:8px;margin:12px 3px 15px;color:var(--muted);font-size:11px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}.empty-state{padding:23px 17px;border:1px dashed #394a5a;border-radius:17px;text-align:center;color:var(--muted);line-height:1.9;font-size:13px}.empty-state strong{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.hidden{display:none!important}.section{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(155deg,rgba(19,28,39,.98),rgba(14,21,30,.98));padding:16px;margin-top:13px}.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:13px}.section-head h3{font-size:15px;margin:0}.section-head p{font-size:11px;color:var(--muted);line-height:1.7;margin:5px 0 0}.tfbar{display:flex;gap:7px;margin:4px 0 12px}.tfbar button{border:1px solid var(--line2);background:#101923;color:var(--muted);padding:9px 17px;border-radius:10px;font-size:12px;font-weight:800}.tfbar button.active{background:#dcecf8;border-color:#dcecf8;color:#10202d}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.metric{min-width:0;padding:13px;border:1px solid var(--line);background:var(--surface);border-radius:15px}.metric span{display:block;color:var(--muted);font-size:10px}.metric b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin-top:6px}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:4px;line-height:1.5}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+.baseline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:11px 13px;border-radius:12px;background:#0d151e;border:1px solid #243342;color:#c4d0db;font-size:11px;line-height:1.7}.baseline b{font-weight:850}.baseline .sep{width:1px;height:18px;background:#344454}
+.findings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.finding{padding:13px;border:1px solid var(--line);border-radius:14px;background:#0d151e;min-width:0}.finding-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.finding time{font-size:19px;font-weight:900;direction:ltr}.finding .direction{font-size:11px;font-weight:800;padding:5px 8px;border-radius:8px;background:#1a2a36}.finding .direction.up{color:var(--green);background:rgba(53,200,142,.12)}.finding .direction.down{color:var(--red);background:rgba(240,113,125,.12)}.finding p{font-size:11px;color:var(--muted);line-height:1.75;margin:8px 0 0}.finding strong{color:var(--text)}.empty-findings{padding:15px;border:1px dashed #405264;border-radius:13px;color:#b4c1cc;font-size:12px;line-height:1.85}
+.heat-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.day-select{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.day-select select{height:37px;min-width:145px;background:#0b131c;border:1px solid var(--line2);border-radius:10px;color:var(--text);padding:0 10px}.legend{display:flex;gap:11px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:10px}.legend span{display:inline-flex;align-items:center;gap:5px}.swatch{width:10px;height:10px;border-radius:3px}.swatch.up{background:var(--green)}.swatch.down{background:var(--red)}.swatch.neutral{background:#627386}
+.heatmap{display:grid;gap:5px}.hour-row{display:grid;grid-template-columns:54px repeat(var(--perhour),minmax(0,1fr));gap:4px;align-items:center}.hour-label{font-size:11px;color:#b9c7d3;direction:ltr;text-align:center;font-variant-numeric:tabular-nums}.slot{height:22px;padding:0;border:1px solid transparent;border-radius:5px;min-width:0;background:#2b3947;position:relative;transition:transform .12s,border-color .12s}.slot:hover,.slot.selected{transform:translateY(-1px);border-color:#fff}.slot.up{background:rgba(53,200,142,.78)}.slot.down{background:rgba(240,113,125,.78)}.slot.neutral{background:#47596b}.slot.low{background:#263442}.heat-hint{font-size:10px;color:var(--muted);line-height:1.7;margin:10px 2px 0}.detail{margin-top:13px;padding:14px;border:1px solid #304455;border-radius:14px;background:#0b141d}.detail-empty{font-size:12px;color:var(--muted);line-height:1.8}.detail-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.detail-title strong{font-size:18px}.detail-title span{font-size:11px;color:var(--muted)}.detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.detail-stat{padding:10px;border-radius:10px;background:#141f2a}.detail-stat small{display:block;color:var(--muted);font-size:10px}.detail-stat b{display:block;margin-top:5px;font-size:15px;font-variant-numeric:tabular-nums}.detail-note{margin-top:10px;color:var(--muted);font-size:10px;line-height:1.7}
+.method{border:1px solid var(--line);border-radius:14px;background:#0e1620;margin-top:13px}.method summary{padding:13px 15px;cursor:pointer;font-size:12px;font-weight:800;color:#dce6ef}.method-content{padding:0 15px 14px;color:var(--muted);font-size:11px;line-height:1.9}.footer{margin:14px 3px 0;color:#758697;font-size:10px;line-height:1.8}
+@media(max-width:650px){.wrap{padding:13px 11px 35px}.hero{padding:16px}.hero h2{font-size:20px}.controls{grid-template-columns:1fr 1fr}.run{grid-column:1/-1;width:100%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:11px}.metric b{font-size:20px}.section{padding:12px}.findings{grid-template-columns:1fr}.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hour-row{grid-template-columns:43px repeat(var(--perhour),minmax(0,1fr));gap:3px}.slot{height:20px;border-radius:4px}.hour-label{font-size:10px}.legend{gap:8px}.back{padding:9px 10px}.brand h1{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark">S</div><div><h1>STORM · MARKET TIME LAB</h1><p>مختبر أوقات الشموع</p></div></div>
+    <a class="back" href="/">رجوع للبوت ←</a>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">90 DAYS · BINANCE SPOT</div>
+    <h2>متى يميل السوق للصعود أو الهبوط؟</h2>
+    <p>نفحص الشموع التاريخية ونقارن كل توقيت بالمعدل الطبيعي. ستشاهد الأوقات التي تكررت فيها الشموع الخضراء أو الحمراء أكثر من المعتاد، من دون اعتبار أي وقت ضماناً للشمعة القادمة.</p>
+    <div class="controls">
+      <div class="field"><label for="symbol">زوج التداول</label><input id="symbol" value="BTCUSDT" maxlength="20" autocomplete="off" spellcheck="false" placeholder="مثال: BTCUSDT"></div>
+      <div class="field"><label for="timezone">التوقيت المعروض</label><select id="timezone"><option value="Asia/Baghdad" selected>العراق</option><option value="UTC">UTC</option><option value="Europe/Istanbul">إسطنبول</option><option value="Europe/London">لندن</option><option value="America/New_York">نيويورك</option></select></div>
+      <button class="run" id="run">ابدأ تحليل 3 أشهر</button>
+    </div>
+    <div class="progress-wrap" id="progressWrap"><div class="progress-top"><span id="progressText">جاري تجهيز البيانات…</span><b id="progressPct">0%</b></div><div class="progress"><i id="progressBar"></i></div></div>
+    <div class="error" id="error"></div>
+  </section>
+
+  <div class="status" id="status"><i class="dot"></i><span>أتحقق من وجود نتائج سابقة…</span></div>
+  <div class="empty-state" id="emptyState"><strong>لا توجد نتائج معروضة حالياً</strong>اضغط «ابدأ تحليل 3 أشهر» حتى نجلب الشموع ونفحصها. قد يستغرق التحليل وقتاً لأننا نراجع إطارَي 5 و15 دقيقة.</div>
+
+  <main id="results" class="hidden">
+    <section class="section">
+      <div class="section-head"><div><h3>ملخص الفترة المحللة</h3><p id="periodText">إحصائيات آخر 3 أشهر من الشموع المغلقة.</p></div></div>
+      <div class="tfbar" id="tfbar"><button class="active" data-tf="5m">شموع 5 دقائق</button><button data-tf="15m">شموع 15 دقيقة</button></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="baseline" id="baseline"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h3>أوقات ظهر فيها نمط متكرر</h3><p>هذه فقط الأوقات التي اجتازت اختباراً إحصائياً أكثر صرامة. إذا لم يظهر شيء، لن نخترع إشارة.</p></div></div>
+      <div class="findings" id="findings"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h3>خريطة اليوم — من 00:00 إلى 24:00</h3><p>كل صف ساعة. وكل مربع شمعة واحدة حسب الإطار المختار. اضغط على أي مربع لتفاصيله.</p></div></div>
+      <div class="heat-tools">
+        <label class="day-select" for="dayFilter">اعرض النتائج حسب <select id="dayFilter"><option value="all">كل أيام الأسبوع</option><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></label>
+        <div class="legend"><span><i class="swatch up"></i>ميل للأخضر</span><span><i class="swatch down"></i>ميل للأحمر</span><span><i class="swatch neutral"></i>طبيعي أو عينة قليلة</span></div>
+      </div>
+      <div class="heatmap" id="heatmap"></div>
+      <p class="heat-hint" id="heatHint">كل مربع يمثل 5 دقائق. كلما كان اللون أوضح كان الفرق عن المعدل العام أكبر. الرمادي يعني أن الفرق ضعيف أو أن عدد الشموع لا يكفي.</p>
+      <div class="detail" id="detail"><div class="detail-empty">اختر أي مربع من الخريطة حتى ترى الوقت ونسبة الشموع الخضراء والحمراء وعدد مرات تكرارها.</div></div>
+    </section>
+
+    <details class="method">
+      <summary>كيف أقرأ النتيجة؟</summary>
+      <div class="method-content">
+        <b>ميل للأخضر:</b> في هذا التوقيت ظهرت شموع خضراء أكثر من المعدل العام للفترة. <b>ميل للأحمر:</b> ظهرت شموع حمراء أكثر من المعدل العام. <b>طبيعي أو عينة قليلة:</b> لا يوجد فرق واضح، أو أن عدد الشموع غير كافٍ.<br>
+        نقارن النسبة بمعدل الزوج خلال الفترة كلها، ونشترط تكراراً كافياً واختباراً إحصائياً قبل وضع توقيت ضمن الأنماط الأقوى. تحليل يوم محدد مفيد للمراجعة، لكنه يعتمد على عينات أقل من تحليل كل الأيام.
+      </div>
+    </details>
+    <p class="footer" id="foot"></p>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const state = { data: null, timeframe: "5m", poll: null, selected: null };
+  const dayNames = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  const esc = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const number = value => Number(value || 0).toLocaleString("en-US");
+  const pct = value => Number.isFinite(Number(value)) ? `${(Number(value) * 100).toFixed(1)}%` : "—";
+  const signedPoints = value => `${Number(value) >= 0 ? "+" : ""}${Number(value).toFixed(1)} نقطة مئوية`;
+  const active = () => state.data && state.data.timeframes[state.timeframe];
+  const perHour = () => 60 / (state.timeframe === "5m" ? 5 : 15);
+  const slotMinutes = () => state.timeframe === "5m" ? 5 : 15;
+  const slotTime = slot => `${String(Math.floor(slot * slotMinutes() / 60)).padStart(2,"0")}:${String(slot * slotMinutes() % 60).padStart(2,"0")}`;
+  function status(message, good=true) { $("status").innerHTML = `<i class="dot" style="background:${good?'var(--green)':'var(--amber)'}"></i><span>${esc(message)}</span>`; }
+  function error(message) { const el=$("error");el.textContent=message||"";el.classList.toggle("show",!!message); }
+  function baselineMarkup(d) {
+    const green=d.base.green, red=d.base.red;
+    let overall="متوازن", cls="amber";
+    if(green-red>.02){overall="ميل عام للأخضر";cls="green";}
+    else if(red-green>.02){overall="ميل عام للأحمر";cls="red";}
+    return `<span>المعدل العام للزوج:</span><b class="green">أخضر ${pct(green)}</b><span class="sep"></span><b class="red">أحمر ${pct(red)}</b><span class="sep"></span><b class="${cls}">${overall}</b>`;
+  }
+  function renderMetrics(d) {
+    const t=d.totals;
+    const n=t.total;
+    const edge=Math.abs(d.base.green-d.base.red);
+    const overall=edge<=.02?{label:"متوازن تقريباً",cls:"amber"}:d.base.green>d.base.red?{label:"ميل أخضر بسيط",cls:"green"}:{label:"ميل أحمر بسيط",cls:"red"};
+    $("metrics").innerHTML=`
+      <div class="metric"><span>إجمالي الشموع المفحوصة</span><b>${number(n)}</b><small>شموع مغلقة خلال 3 أشهر</small></div>
+      <div class="metric"><span>الشموع الخضراء</span><b class="green">${pct(d.base.green)}</b><small>${number(t.green)} شمعة خضراء</small></div>
+      <div class="metric"><span>الشموع الحمراء</span><b class="red">${pct(d.base.red)}</b><small>${number(t.red)} شمعة حمراء</small></div>
+      <div class="metric"><span>الميل العام</span><b class="${overall.cls}" style="font-size:17px">${overall.label}</b><small>مقارنة بين الأخضر والأحمر</small></div>`;
+    $("baseline").innerHTML=baselineMarkup(d);
+  }
+  function renderFindings(d) {
+    const list=$("findings");
+    const items=(d.findings||[]).slice(0,8);
+    if(!items.length){
+      list.innerHTML=`<div class="empty-findings" style="grid-column:1/-1"><b>لم نجد وقتاً مؤكداً إحصائياً حتى الآن.</b><br>هذا لا يعني أن التحليل فشل. معناه أن الفروق التي ظهرت لم تكن قوية ومتكررة بما يكفي لنقول إن هذا الوقت يميل فعلاً للأخضر أو الأحمر. يمكنك استكشاف الخريطة بالأسفل، لكن لا تتعامل مع الفروق الصغيرة كإشارة.</div>`;
+      return;
+    }
+    list.innerHTML=items.map(item=>{
+      const up=item.direction==="green", direction=up?"أخضر أكثر من المعتاد":"أحمر أكثر من المعتاد";
+      return `<article class="finding"><div class="finding-top"><time>${esc(item.time)}</time><span class="direction ${up?'up':'down'}">${direction}</span></div><p>بهذا الوقت كانت الشمعة <strong class="${up?'green':'red'}">${up?'خضراء':'حمراء'} ${item.ratePct}%</strong> من الحالات، مقابل <strong>${item.basePct}%</strong> كمعدل عام.</p><p>زيادة عن المعتاد: <strong>${signedPoints(item.edgePct)}</strong> · عدد الشموع: <strong>${number(item.total)}</strong></p></article>`;
+    }).join("");
+  }
+  function entryTone(entry, isDay) {
+    if(!entry || !entry.total) return "low";
+    const valid=Number(entry.green||0)+Number(entry.red||0);
+    if(valid < (isDay?8:20)) return "low";
+    if(Math.abs(Number(entry.lift||0)) < .015) return "neutral";
+    return entry.direction === "green" ? "up" : "down";
+  }
+  function selectedDetail(entry, slot, dayValue) {
+    if(!entry || !entry.total) { $("detail").innerHTML='<div class="detail-empty">لا توجد شموع كافية لهذا التوقيت في الفترة المحددة.</div>';return; }
+    const valid=Number(entry.green||0)+Number(entry.red||0);
+    const greenRate=valid?entry.green/valid:0, redRate=valid?entry.red/valid:0;
+    const direction=entry.direction==="green"?"الأخضر ظهر أكثر":"الأحمر ظهر أكثر";
+    const cls=entry.direction==="green"?"green":"red";
+    const rate=entry.direction==="green"?greenRate:redRate;
+    const period=dayValue==="all"?"كل أيام الأسبوع":dayNames[Number(dayValue)];
+    const base=entry.direction==="green"?active().base.green:active().base.red;
+    const lift=Number(entry.lift||0)*100;
+    $("detail").innerHTML=`<div class="detail-title"><strong>${esc(period)} · ${slotTime(slot)}</strong><span class="${cls}">${direction}</span></div>
+      <div class="detail-stats">
+        <div class="detail-stat"><small>نسبة الشموع الخضراء</small><b class="green">${pct(greenRate)}</b></div>
+        <div class="detail-stat"><small>نسبة الشموع الحمراء</small><b class="red">${pct(redRate)}</b></div>
+        <div class="detail-stat"><small>عدد الشموع في العينة</small><b>${number(entry.total)}</b></div>
+        <div class="detail-stat"><small>الفرق عن المعدل العام</small><b class="${cls}">${signedPoints(lift)}</b></div>
+      </div>
+      <div class="detail-note">${number(entry.green)} خضراء و${number(entry.red)} حمراء · معدل ${entry.direction==='green'?'الأخضر':'الأحمر'} العام للزوج ${pct(base)}. هذه قراءة تاريخية وليست توقعاً مؤكداً.</div>`;
+  }
+  function renderHeatmap(d) {
+    const dayValue=$("dayFilter").value;
+    const isDay=dayValue!=="all";
+    const entries=isDay?d.days[Number(dayValue)]:d.slots;
+    const count=perHour();
+    const map=$("heatmap");map.style.setProperty("--perhour",count);
+    let html="";
+    for(let hour=0;hour<24;hour++){
+      html+=`<div class="hour-row"><div class="hour-label">${String(hour).padStart(2,"0")}:00</div>`;
+      for(let m=0;m<count;m++){
+        const slot=hour*count+m,entry=entries[slot];
+        const tone=entryTone(entry,isDay);
+        const valid=entry?Number(entry.green||0)+Number(entry.red||0):0;
+        const rate=valid?(entry.direction==="green"?entry.green:entry.red)/valid:0;
+        const label=entry?`${slotTime(slot)} · ${entry.direction==='green'?'أخضر':'أحمر'} ${pct(rate)} · ${number(entry.total)} شمعة`:slotTime(slot);
+        const opacity=entry&&tone!="low"?Math.max(.55,Math.min(1,.5+Math.abs(Number(entry.lift||0))*3)):1;
+        html+=`<button type="button" class="slot ${tone}" data-slot="${slot}" title="${esc(label)}" aria-label="${esc(label)}" style="opacity:${opacity}"></button>`;
+      }
+      html+="</div>";
+    }
+    map.innerHTML=html;
+    $("heatHint").textContent=`كل مربع يمثل ${slotMinutes()} دقائق. اللون الأخضر يعني أن الشموع الخضراء كانت أكثر من المعدل في هذا التوقيت، والأحمر يعني أن الحمراء كانت أكثر. الرمادي يعني فرقاً ضعيفاً أو عينة قليلة. ${isDay?'ملاحظة: تحليل اليوم الواحد يحتوي عينات أقل من تجميع كل الأيام.':''}`;
+    const chosen=state.selected;
+    if(chosen!=null && entries[chosen]) selectedDetail(entries[chosen],chosen,dayValue);
+    else $("detail").innerHTML='<div class="detail-empty">اضغط على مربع من الخريطة لعرض تفاصيل هذا التوقيت.</div>';
+    map.querySelectorAll("[data-slot]").forEach(button=>button.addEventListener("click",()=>{
+      state.selected=Number(button.dataset.slot);
+      map.querySelectorAll(".slot").forEach(el=>el.classList.toggle("selected",el===button));
+      selectedDetail(entries[state.selected],state.selected,dayValue);
+    }));
+    if(state.selected!=null){const selected=map.querySelector(`[data-slot="${state.selected}"]`);if(selected)selected.classList.add("selected");}
+  }
+  function formatDate(value){return new Date(value).toLocaleDateString("en-GB",{timeZone:state.data.timeZone,day:"2-digit",month:"short",year:"numeric"});}
+  function render(){
+    if(!state.data)return;
+    const d=active();if(!d)return;
+    renderMetrics(d);renderFindings(d);renderHeatmap(d);
+    $("periodText").textContent=`${state.data.symbol} · من ${formatDate(state.data.from)} إلى ${formatDate(state.data.to)} · توقيت ${state.data.timeZone}`;
+    $("foot").textContent=`المصدر: ${state.data.source}. تم استبعاد الشموع غير المغلقة. وقت آخر تحليل: ${new Date(state.data.generatedAt).toLocaleString("ar-IQ",{timeZone:state.data.timeZone})}. هذه الإحصائيات تصف الماضي ولا تضمن اتجاه الشمعة القادمة.`;
+    $("results").classList.remove("hidden");$("emptyState").classList.add("hidden");
+  }
+  async function loadData(){
+    const response=await fetch("/api/time-analysis/data",{cache:"no-store"});
+    if(!response.ok)throw new Error("لا توجد نتائج محفوظة حتى الآن.");
+    state.data=await response.json();
+    $("symbol").value=state.data.symbol;$("timezone").value=state.data.timeZone;
+    render();
+  }
+  async function pollStatus(){
+    const response=await fetch("/api/time-analysis/status",{cache:"no-store"});
+    if(!response.ok)throw new Error("تعذّر قراءة حالة التحليل.");
+    const s=await response.json();
+    if(s.job.running){
+      $("progressWrap").classList.add("show");$("progressBar").style.width=`${s.job.progress||0}%`;
+      $("progressPct").textContent=`${s.job.progress||0}%`;
+      $("progressText").textContent=s.job.message||"جاري تحليل البيانات…";
+      $("run").disabled=true;status("جاري فحص الشموع التاريخية…",false);return true;
+    }
+    $("run").disabled=false;
+    if(s.job.error){error(`لم يكتمل التحديث: ${s.job.error}. تحقق من اتصال الخادم بـ Binance ثم أعد المحاولة.`);$("progressWrap").classList.remove("show");
+      if(s.dataReady){if(!state.data||state.data.generatedAt<(s.cachedAt||0))await loadData();status("تعذّر التحديث؛ نعرض آخر نتائج محفوظة",false);}else{$("emptyState").innerHTML='<strong>لم يكتمل التحليل</strong>تحقق من اتصال الخادم ببيانات Binance ثم أعد المحاولة.';status("لم يكتمل التحليل",false);}
+      return false;
+    }
+    if(s.dataReady){if(!state.data||!state.data.generatedAt||state.data.generatedAt<(s.cachedAt||0))await loadData();$("progressWrap").classList.remove("show");
+      const age=s.cachedAgeMs||0;status(`النتائج جاهزة · ${s.cachedSymbol} · آخر تحديث ${age<60000?'الآن':Math.round(age/60000)+' دقيقة'}`);
+    }else{status("لا توجد نتائج بعد. اضغط ابدأ تحليل 3 أشهر.",false);}
+    return false;
+  }
+  async function monitor(){
+    try{const running=await pollStatus();if(running){state.poll=setTimeout(monitor,1100);}else{state.poll=null;}}
+    catch(e){status(e.message,false);state.poll=null;}
+  }
+  $("run").addEventListener("click",async()=>{
+    error("");const symbol=$("symbol").value.trim().toUpperCase(),timeZone=$("timezone").value;
+    if(!/^[A-Z0-9]{5,20}$/.test(symbol)){error("اسم الزوج غير صحيح. مثال صحيح: BTCUSDT");return;}
+    state.data=null;$("results").classList.add("hidden");$("emptyState").classList.remove("hidden");$("emptyState").innerHTML=`<strong>جاري تحليل ${esc(symbol)}…</strong>نحمّل شموع 5 و15 دقيقة لآخر 3 أشهر، ثم نرتّب النتائج حسب الوقت.`;
+    $("run").disabled=true;$("progressWrap").classList.add("show");$("progressBar").style.width="0%";$("progressPct").textContent="0%";$("progressText").textContent="إرسال طلب التحليل…";status("تم إرسال الطلب إلى خادم التحليل…",false);
+    try{const response=await fetch("/api/time-analysis/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({symbol,timeZone})});const body=await response.json();if(!response.ok||!body.ok)throw new Error(body.error||"تعذّر بدء التحليل.");if(state.poll)clearTimeout(state.poll);state.poll=setTimeout(monitor,300);}
+    catch(e){$("run").disabled=false;$("progressWrap").classList.remove("show");error(e.message);$("emptyState").innerHTML='<strong>لم يبدأ التحليل</strong>راجع الزوج أو اتصال الخادم، ثم حاول مرة أخرى.';}
+  });
+  $("tfbar").addEventListener("click",e=>{const btn=e.target.closest("[data-tf]");if(!btn||!state.data)return;state.timeframe=btn.dataset.tf;state.selected=null;$("tfbar").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===btn));render();});
+  $("dayFilter").addEventListener("change",()=>{state.selected=null;if(active())renderHeatmap(active());});
+  monitor();
+})();
+</script>
+</body>
+</html>
